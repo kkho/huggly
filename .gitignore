@@ -115,3 +115,6 @@ Dockerfile* # DO NOT ignore this (keep it tracked!)
 huggly-local-config
 huggly-outputs/*
 huggly-outputs/**/.terraform.lock.hcl
+
+# dotnet publish output (see README, Build a Linux binary)
+publish/

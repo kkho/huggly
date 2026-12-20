@@ -249,9 +249,9 @@ dotnet build Huggly.CLI.slnx
 Compile the sample system:
 
 ```bash
-dotnet run --project src/Huggly.CLI -- compile ^
-  --definitions src/huggly-templates/Systems/Conferenti ^
-  --environment dev ^
+dotnet run --project src/Huggly.CLI -- compile \
+  --definitions src/huggly-templates/Systems/Conferenti \
+  --environment dev \
   --output huggly-outputs
 ```
 
@@ -260,6 +260,42 @@ If you are running from PowerShell on Windows, you can also put the command on o
 ```powershell
 dotnet run --project src/Huggly.CLI -- compile --definitions src/huggly-templates/Systems/Conferenti --environment dev --output huggly-outputs
 ```
+
+### Build a Linux binary
+
+To run Huggly on a Linux machine or in a CI agent without the .NET SDK, publish a binary for that machine's architecture:
+
+```bash
+dotnet publish src/Huggly.CLI -c Release -r linux-x64 \
+  --self-contained \
+  -p:PublishSingleFile=true \
+  -p:PublishReadyToRun=true \
+  -o publish/linux-x64
+```
+
+| Option | What it does |
+|---|---|
+| `-r linux-x64` | Builds for one OS and CPU. Use `linux-arm64` for ARM machines (Azure Ampere VMs, Raspberry Pi 64-bit), or `linux-musl-x64` for Alpine containers |
+| `--self-contained` | Bundles the .NET runtime, so the machine doesn't need .NET installed |
+| `PublishSingleFile` | Packs everything into one executable, `publish/linux-x64/Huggly.CLI` |
+| `PublishReadyToRun` | Compiles the code to native machine code ahead of time, so it starts faster |
+
+The command also works on Windows; you don't need a Linux machine to build the Linux binary. Run it on Linux:
+
+```bash
+chmod +x publish/linux-x64/Huggly.CLI    # only needed if you built it on Windows and copied it over
+./publish/linux-x64/Huggly.CLI compile --definitions src/huggly-templates/Systems/Conferenti --environment dev --output huggly-outputs
+```
+
+**What gets faster:**
+- **Startup is faster.** Without ReadyToRun, .NET compiles each method the first time it runs. ReadyToRun does that at publish time. A `compile` run is short, so startup is most of its time.
+- **Long runs aren't much faster.** In a long-running process, .NET recompiles hot code during the run anyway.
+
+**The trade-off is size.** The single file is around 70 MB, because it includes the runtime. If the machine already has the .NET 10 runtime, use `--self-contained false`: the file is much smaller, but needs that runtime.
+
+**Native AOT isn't used.** It starts even faster, but YamlDotNet and Scriban read C# types through reflection, which AOT trimming breaks.
+
+`publish/` is in `.gitignore`.
 
 ## Open Source License
 
