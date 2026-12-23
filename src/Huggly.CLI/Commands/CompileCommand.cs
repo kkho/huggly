@@ -3,6 +3,7 @@ using Huggly.Core.Entities.Definitions.Extensions;
 using Huggly.Core.Models;
 using Microsoft.Extensions.Logging;
 using Scriban.Runtime;
+using System.Text.RegularExpressions;
 
 namespace Huggly.CLI.Commands;
 
@@ -97,6 +98,17 @@ public class CompileCommand
     }
   }
 
+  internal static void ValidateStorageAccountName(string name, string environment)
+  {
+    var azureName = name + environment;
+
+    if (!Regex.IsMatch(azureName, "^[a-z0-9]{3,24}$"))
+    {
+      throw new InvalidOperationException(
+        $"storage account '{name}', environemnt '{environment}': '{azureName}' muste be 3-24 lowercase letters and digits.");
+    }
+  }
+
   private static ScriptObject BuildModel(string systemName, string environment, Dictionary<string, object> data, SystemContext context)
   {
     var model = new ScriptObject
@@ -125,6 +137,17 @@ public class CompileCommand
     model.Add("app_service_plans", context.AppServicePlans);
     model.Add("app_services", resolvedApps);
 
+    var storageAccounts = context.StorageAccounts
+      .Select(account => account.ResolveFor(environment))
+      .ToList();
+
+    foreach (var account in storageAccounts)
+    {
+      ValidateStorageAccountName(account.Name, environment);
+    }
+
+    model.Add("storage_accounts", storageAccounts);
+
     return model;
   }
 
@@ -132,11 +155,11 @@ public class CompileCommand
   {
     const string commonPrefix = "Huggly.Core.Templates.Files.Common.";
     const string systemPrefix = "Huggly.Core.Templates.Files.System.";
-    const string computePrefix = "Huggly.Core.Templates.Files.Modules.compute.";
+    const string modulesPrefix = "Huggly.Core.Templates.Files.Modules.";
 
     await RenderFromPrefixAsync(systemPrefix, outputDirectory, model, cancellationToken);
     await RenderFromPrefixAsync(commonPrefix, outputDirectory, model, cancellationToken);
-    await RenderModulesAsync(computePrefix, outputDirectory, model, cancellationToken);
+    await RenderModulesAsync(modulesPrefix, outputDirectory, model, cancellationToken);
   }
 
   private async Task RenderFromPrefixAsync(
@@ -176,7 +199,8 @@ public class CompileCommand
     foreach (var resourceName in resources)
     {
       var relativeName = resourceName.Replace(prefix, "");
-      var outputFile = relativeName.Replace(".scriban", "");
+      var outputFile = relativeName[(relativeName.IndexOf('.') + 1)..]
+        .Replace(".scriban", "");
 
       var modelKey = Path.GetFileNameWithoutExtension(outputFile);
 

@@ -1,4 +1,5 @@
 using Huggly.Core.Entities.Definitions.Compute;
+using Huggly.Core.Entities.Definitions.Storage;
 
 namespace Huggly.Core.Entities.Definitions.Extensions;
 
@@ -14,5 +15,19 @@ public static class LandingZoneExtensions
       resolved[key] = value;
 
     return app with { AppSettings = resolved };
+  }
+
+  public static StorageAccountDefinition ResolveFor(this StorageAccountDefinition storageAccount, string environment)
+  {
+    if(!storageAccount.LandingZones.TryGetValue(environment, out var zone))
+    {
+      return storageAccount;
+    }
+
+    return storageAccount with
+    {
+      AccountReplicationType = zone.AccountReplicationType ?? storageAccount.AccountReplicationType,
+      PublicNetworkAccessEnabled = zone.PublicNetworkAccessEnabled ?? storageAccount.PublicNetworkAccessEnabled
+    };
   }
 }

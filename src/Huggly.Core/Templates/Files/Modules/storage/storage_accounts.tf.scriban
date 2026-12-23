@@ -17,10 +17,10 @@ resource "azurerm_storage_account" "{{ account.name | string.downcase }}" {
   network_rules {
     default_action = "{{ account.network_rules.default_action }}"
     {{- if account.network_rules.ip_rules }}
-    ip_rules       = {{ account.network_rules.ip_rules | array.join ", " | string.prepend "[" | string.append "]" }}
+    ip_rules       = ["{{ account.network_rules.ip_rules | array.join '", "' }}"]
     {{- end }}
     {{- if account.network_rules.subnet_ids }}
-    virtual_network_subnet_ids = {{ account.network_rules.subnet_ids | array.join ", " | string.prepend "[" | string.append "]" }}
+    virtual_network_subnet_ids =  ["{{ account.network_rules.subnet_ids | array.join '", "' }}"]
     {{- end }}
   }
   {{- end }}
