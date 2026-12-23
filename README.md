@@ -164,6 +164,7 @@ Huggly currently compiles around a small but useful domain:
 - `System`: top-level platform/system definition with shared data and landing zones.
 - `AppServicePlan`: Azure App Service Plan definition with environment-specific overrides.
 - `AppService`: Azure Web App definition with app settings and site configuration overrides.
+- `StorageAccount`: Azure Storage Account with optional blob containers and network rules, with per-environment replication and public network access overrides.
 
 The system-level `data` block acts as the shared template model, while landing zones override or extend that base per environment.
 
@@ -178,18 +179,22 @@ flowchart TD
     LZ[Landing zones<br/>dev test prod]
     ASP[App Service Plan YAML]
     APP[App Service YAML]
+    ST[Storage Account YAML]
     OV1[Plan overrides]
     OV2[App settings overrides]
+    OV3[Replication and network overrides]
     MODEL[Resolved environment model]
 
     SYS --> DATA
     SYS --> LZ
     ASP --> OV1
     APP --> OV2
+    ST --> OV3
     DATA --> MODEL
     LZ --> MODEL
     OV1 --> MODEL
     OV2 --> MODEL
+    OV3 --> MODEL
 ```
 
 ## Output Shape
@@ -203,9 +208,13 @@ huggly-outputs/
       main.tf
       backend.tf
       versions.tf
+      mock.tftest.hcl
       app_service_plans.tf
       app_services.tf
+      storage_accounts.tf
 ```
+
+A module file is only written when the system has at least one resource of that kind.
 
 That structure makes generated outputs easy to inspect, diff, validate, and hand off to a Terraform execution pipeline.
 
@@ -216,14 +225,16 @@ That structure makes generated outputs easy to inspect, diff, validate, and hand
 - system registration plus deferred child-definition attachment
 - environment resolution through landing-zone overlays
 - embedded Scriban template rendering
-- per-environment Terraform generation for system, common, and compute outputs
+- per-environment Terraform generation for system, common, compute and storage outputs
+- compile-time checks, such as the state backend and storage account names
+- a mocked `terraform test` run in CI, and xUnit unit tests in `tests/Huggly.Tests`
 - working sample outputs for the `Conferenti` system
 
 ## What Is Clearly In Progress
 
 - `run` command currently exists as a placeholder for deployment execution
 - `test` command currently exists as a placeholder for validation workflows
-- the template catalog is expanding well beyond App Services into networking, containers, messaging, monitoring, data, AI, and Kubernetes
+- the template catalog is expanding well beyond App Services and Storage Accounts into networking, containers, messaging, monitoring, data, AI, and Kubernetes
 - `huggly-web` is still a starter Next.js app rather than a production Huggly control plane
 
 ## End-To-End Example

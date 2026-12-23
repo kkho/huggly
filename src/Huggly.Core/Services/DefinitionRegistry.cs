@@ -5,6 +5,7 @@ using YamlDotNet.Serialization.NamingConventions;
 using YamlDotNet.Serialization.Converters;
 using Huggly.Core.Entities.Definitions;
 using Huggly.Core.Entities.Definitions.Compute;
+using Huggly.Core.Entities.Definitions.Storage;
 using Huggly.Core.Models;
 using Huggly.Core.Entities.Definitions.Extensions;
 
@@ -87,6 +88,9 @@ public class DefinitionRegistry
         break;
       case DefinitionKind.AppService:
         context.AppServices.Add(_deserializer.DeserializeYaml<AppServiceDefinition>(document));
+        break;
+      case DefinitionKind.StorageAccount:
+        context.StorageAccounts.Add(_deserializer.DeserializeYaml<StorageAccountDefinition>(document));
         break;
       default:
         throw new InvalidOperationException($"{source}: kind '{envelope.Kind}' is not supported yet.");

@@ -101,4 +101,26 @@ public class DefinitionRegistryTests
     var registry = LoadAll((yaml, "empty.yaml"));
     Assert.Empty(registry.Systems);
   }
+
+  [Fact]
+  public void Storage_account_is_attached_with_its_containers()
+  {
+    // Arrange
+
+    const string storage = """
+      kind: StorageAccount
+      system: Conferenti
+      name: conferentist
+      containers:
+        - name: uploads
+    """;
+
+    // Act
+    var registry = LoadAll((System, "system.yaml"), (storage, "storage.yaml"));
+    
+    // Assert
+    var account = Assert.Single(registry.Systems["Conferenti"].StorageAccounts);
+    Assert.Equal("uploads", Assert.Single(account.Containers).Name);
+    Assert.Null(account.NetworkRules);
+  }
 }

@@ -1,0 +1,9 @@
+kind: StorageAccount
+system: Conferenti
+name: conferentist
+containers:
+  - name: uploads
+    accessType: private
+landing-zone:
+  prod:
+    accountReplicationType: GRS
